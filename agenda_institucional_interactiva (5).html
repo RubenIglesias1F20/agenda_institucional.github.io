@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda Institucional | SRS x OPS</title>
+    
+    <!-- Google Fonts: Montserrat -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Montserrat', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            main: '#1F6BFF',     
+                            dark: '#163C86',     
+                            bg: '#F4F7FD',       
+                            white: '#FFFFFF',    
+                            text: '#313945',     
+                            gray: '#DDE6F4',
+                            accent: '#E6EFFF'
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 20px 40px -15px rgba(22, 60, 134, 0.08)',
+                        'card': '0 4px 20px -2px rgba(22, 60, 134, 0.03)',
+                        'float': '0 30px 60px -20px rgba(31, 107, 255, 0.15)'
+                    },
+                    transitionDuration: {
+                        '400': '400ms',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom CSS for Animations & Layout -->
+    <style>
+        body {
+            background-color: theme('colors.brand.bg');
+            color: theme('colors.brand.text');
+            scroll-behavior: smooth;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: theme('colors.brand.gray'); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: theme('colors.brand.main'); }
+
+        /* Utilities */
+        .glass {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        
+        .text-pre-wrap { white-space: pre-wrap; }
+
+        /* Animations */
+        .reveal {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        /* Interactive Card States */
+        .agenda-card {
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .agenda-card:hover {
+            transform: translateY(-4px) scale(1.005);
+            box-shadow: theme('boxShadow.float');
+            border-color: theme('colors.brand.main');
+        }
+
+        /* Timeline Animations */
+        .timeline-dot {
+            transition: all 0.3s ease;
+        }
+        .timeline-item:hover .timeline-dot {
+            transform: scale(1.5);
+            background-color: theme('colors.brand.main');
+            box-shadow: 0 0 0 4px theme('colors.brand.accent');
+        }
+
+        /* Print Media Styles */
+        @media print {
+            body { background-color: #FFFFFF !important; color: #000 !important; }
+            aside, .no-print, #modal, #view-toggles { display: none !important; }
+            main { margin-left: 0 !important; width: 100% !important; padding: 0 !important; }
+            .agenda-card { break-inside: avoid; border: 1px solid #CCC !important; box-shadow: none !important; margin-bottom: 20px; }
+            .reveal { opacity: 1 !important; transform: none !important; }
+            .glass { background: transparent !important; backdrop-filter: none !important; }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-brand-main selection:text-white flex flex-col lg:flex-row min-h-screen">
+
+    <!-- Sidebar / Panel Lateral -->
+    <aside class="w-full lg:w-80 lg:fixed lg:h-screen bg-white border-r border-brand-gray/50 flex flex-col z-40 transition-transform duration-300">
+        <!-- Logo & Header -->
+        <div class="p-8 border-b border-brand-gray/40">
+            <h1 class="text-2xl font-bold text-brand-dark tracking-tight flex items-center gap-2">
+                <i class="ph ph-buildings text-brand-main text-3xl"></i>
+                SRS <span class="text-brand-gray px-2">x</span> OPS
+            </h1>
+            <p class="text-xs text-brand-text/70 mt-2 font-medium uppercase tracking-widest">Visita Institucional</p>
+        </div>
+
+        <!-- Scrollable Content -->
+        <div class="flex-1 overflow-y-auto p-8 flex flex-col gap-8">
+            
+            <!-- Global Info / Clock -->
+            <div class="bg-brand-bg rounded-2xl p-5 border border-brand-gray/50">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-sm font-semibold text-brand-dark">Hora Actual</span>
+                    <i class="ph ph-clock text-brand-main text-xl"></i>
+                </div>
+                <div class="text-3xl font-bold text-brand-main tracking-tight" id="live-clock">
+                    --:--
+                </div>
+                
+                <div class="mt-5 pt-5 border-t border-brand-gray">
+                    <div class="flex justify-between text-xs font-semibold text-brand-text mb-2">
+                        <span>Progreso del Evento</span>
+                        <span id="progress-text" class="text-brand-main">0%</span>
+                    </div>
+                    <div class="w-full bg-brand-gray rounded-full h-2 overflow-hidden">
+                        <div id="progress-bar-fill" class="bg-brand-main h-2 rounded-full transition-all duration-1000 ease-out" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search System -->
+            <div class="relative">
+                <i class="ph ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-brand-text/50 text-lg"></i>
+                <input type="text" id="search-input" placeholder="Buscar actividad, persona..." 
+                       class="w-full bg-white border border-brand-gray rounded-xl py-3 pl-12 pr-4 text-sm font-medium text-brand-dark placeholder-brand-text/40 focus:outline-none focus:border-brand-main focus:ring-1 focus:ring-brand-main transition-colors">
+            </div>
+
+            <!-- Filters -->
+            <div>
+                <h3 class="text-xs font-bold text-brand-text/60 uppercase tracking-widest mb-4">Filtros de Agenda</h3>
+                <div class="flex flex-col gap-2" id="filter-container">
+                    <button class="filter-btn active w-full text-left px-4 py-3 rounded-xl text-sm font-semibold transition-colors bg-brand-main text-white" data-filter="all">
+                        Mostrar Todo
+                    </button>
+                    <button class="filter-btn w-full text-left px-4 py-3 rounded-xl text-sm font-semibold text-brand-text hover:bg-brand-bg transition-colors" data-filter="agenda-1">
+                        1. Reunión Bilateral
+                    </button>
+                    <button class="filter-btn w-full text-left px-4 py-3 rounded-xl text-sm font-semibold text-brand-text hover:bg-brand-bg transition-colors" data-filter="agenda-2">
+                        2. Recorrido Laboratorios
+                    </button>
+                    <button class="filter-btn w-full text-left px-4 py-3 rounded-xl text-sm font-semibold text-brand-text hover:bg-brand-bg transition-colors" data-filter="agenda-3">
+                        3. Almuerzo Ejecutivo
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer / Print -->
+        <div class="p-6 border-t border-brand-gray/40">
+            <button onclick="window.print()" class="w-full flex items-center justify-center gap-2 bg-brand-bg hover:bg-brand-gray/50 text-brand-dark px-4 py-3 rounded-xl text-sm font-semibold transition-colors no-print">
+                <i class="ph ph-printer text-lg"></i>
+                Imprimir Agenda
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 lg:ml-80 relative">
+        
+        <!-- Sticky Topbar (Glassmorphism) -->
+        <header class="sticky top-0 z-30 glass border-b border-brand-gray/30 px-6 py-4 flex justify-between items-center no-print">
+            <div class="flex items-center gap-3 lg:hidden">
+                <i class="ph ph-buildings text-brand-main text-2xl"></i>
+                <span class="font-bold text-brand-dark">SRS x OPS</span>
+            </div>
+            <div class="hidden lg:flex items-center gap-2 text-sm font-medium text-brand-text/70">
+                <i class="ph ph-calendar-blank"></i> Agenda Oficial
+            </div>
+            
+            <!-- View Toggles -->
+            <div id="view-toggles" class="flex bg-white border border-brand-gray p-1 rounded-xl shadow-sm">
+                <button class="view-btn active px-4 py-1.5 rounded-lg text-sm font-semibold bg-brand-bg text-brand-dark transition-colors flex items-center gap-2" data-view="cards">
+                    <i class="ph ph-cards"></i> Tarjetas
+                </button>
+                <button class="view-btn px-4 py-1.5 rounded-lg text-sm font-semibold text-brand-text hover:text-brand-dark transition-colors flex items-center gap-2" data-view="timeline">
+                    <i class="ph ph-list-dashes"></i> Cronograma
+                </button>
+            </div>
+        </header>
+
+        <!-- Hero Section -->
+        <div class="px-8 py-16 lg:px-16 lg:py-24 max-w-6xl mx-auto">
+            <div class="reveal">
+                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-main/10 text-brand-main text-sm font-bold mb-6">
+                    <div class="w-2 h-2 rounded-full bg-brand-main animate-pulse"></div>
+                    Superintendencia de Regulación Sanitaria
+                </div>
+                <h2 class="text-4xl lg:text-6xl font-bold text-brand-dark leading-tight mb-6">
+                    Agenda Institucional <br>
+                    <span class="text-brand-main font-light">Visita Oficial OPS</span>
+                </h2>
+                <p class="text-lg text-brand-text max-w-2xl leading-relaxed mb-10">
+                    A continuación se detalla la planificación estratégica, objetivos y logística del evento oficial con la delegación de la Organización Panamericana de la Salud.
+                </p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-8 border-t border-brand-gray/50">
+                    <div class="flex gap-4 items-start">
+                        <div class="w-12 h-12 rounded-full bg-brand-bg flex items-center justify-center text-brand-main shrink-0">
+                            <i class="ph ph-calendar-check text-2xl"></i>
+                        </div>
+                        <div>
+                            <span class="block text-xs font-bold uppercase text-brand-text/60 mb-1">Fecha</span>
+                            <span class="font-semibold text-brand-dark">Agenda Confirmada</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-4 items-start">
+                        <div class="w-12 h-12 rounded-full bg-brand-bg flex items-center justify-center text-brand-main shrink-0">
+                            <i class="ph ph-map-pin text-2xl"></i>
+                        </div>
+                        <div>
+                            <span class="block text-xs font-bold uppercase text-brand-text/60 mb-1">Ubicación</span>
+                            <span class="font-semibold text-brand-dark">Edificio Central SRS</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-4 items-start">
+                        <div class="w-12 h-12 rounded-full bg-brand-bg flex items-center justify-center text-brand-main shrink-0">
+                            <i class="ph ph-users text-2xl"></i>
+                        </div>
+                        <div>
+                            <span class="block text-xs font-bold uppercase text-brand-text/60 mb-1">Participantes</span>
+                            <span class="font-semibold text-brand-dark">Delegación OPS y Autoridades SRS</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dynamic Content Container -->
+            <div id="content-container" class="mt-20">
+                <!-- Injected via JS -->
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Modal Detalles Completos -->
+    <div id="modal" class="fixed inset-0 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-400">
+        <!-- Backdrop -->
+        <div class="absolute inset-0 bg-brand-dark/40 backdrop-blur-sm" onclick="closeModal()"></div>
+        
+        <!-- Modal Content -->
+        <div class="bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl relative z-10 m-4 transform scale-95 transition-transform duration-400" id="modal-panel">
+            
+            <button onclick="closeModal()" class="absolute top-6 right-6 w-10 h-10 bg-brand-bg hover:bg-brand-gray text-brand-dark rounded-full flex items-center justify-center transition-colors">
+                <i class="ph ph-x text-xl font-bold"></i>
+            </button>
+
+            <div class="p-8 lg:p-12">
+                <div class="flex items-center gap-3 mb-6" id="modal-tags">
+                    <!-- Injected -->
+                </div>
+                
+                <h3 class="text-3xl font-bold text-brand-dark mb-8 leading-tight pr-12" id="modal-title"></h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+                    <!-- Left Column: Context -->
+                    <div class="md:col-span-1 space-y-8">
+                        <div class="bg-brand-bg p-5 rounded-2xl border border-brand-gray/50">
+                            <h4 class="text-xs font-bold text-brand-text/60 uppercase tracking-widest mb-4">Logística y Tiempos</h4>
+                            
+                            <div class="space-y-4">
+                                <div>
+                                    <span class="flex items-center gap-2 text-sm text-brand-main font-semibold mb-1">
+                                        <i class="ph ph-clock"></i> Horario
+                                    </span>
+                                    <p class="text-brand-dark font-medium pl-6" id="modal-time"></p>
+                                </div>
+                                <div>
+                                    <span class="flex items-center gap-2 text-sm text-brand-main font-semibold mb-1">
+                                        <i class="ph ph-hourglass-high"></i> Duración
+                                    </span>
+                                    <p class="text-brand-dark font-medium pl-6" id="modal-duration"></p>
+                                </div>
+                                <div>
+                                    <span class="flex items-center gap-2 text-sm text-brand-main font-semibold mb-1">
+                                        <i class="ph ph-map-pin"></i> Ubicación
+                                    </span>
+                                    <p class="text-brand-dark font-medium pl-6 text-pre-wrap" id="modal-location"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Full Details -->
+                    <div class="md:col-span-2 space-y-8">
+                        
+                        <div class="border-b border-brand-gray/50 pb-8">
+                            <h4 class="flex items-center gap-2 text-lg font-bold text-brand-dark mb-4">
+                                <i class="ph ph-target text-brand-main"></i> Objetivo Central
+                            </h4>
+                            <p class="text-brand-text leading-relaxed text-pre-wrap" id="modal-objective"></p>
+                        </div>
+
+                        <div class="border-b border-brand-gray/50 pb-8">
+                            <h4 class="flex items-center gap-2 text-lg font-bold text-brand-dark mb-4">
+                                <i class="ph ph-users text-brand-main"></i> Participantes
+                            </h4>
+                            <div class="bg-white border border-brand-gray rounded-2xl p-5">
+                                <p class="text-brand-text leading-relaxed text-pre-wrap font-medium" id="modal-participants"></p>
+                            </div>
+                        </div>
+
+                        <div class="pb-4">
+                            <h4 class="flex items-center gap-2 text-lg font-bold text-brand-dark mb-4">
+                                <i class="ph ph-user-circle-gear text-brand-main"></i> Responsabilidad y Notas
+                            </h4>
+                            <div class="bg-brand-accent/30 rounded-2xl p-6 border border-brand-main/20">
+                                <p class="text-brand-dark leading-relaxed text-pre-wrap" id="modal-responsable"></p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic & Data -->
+    <script>
+        // 1. Data Structure based EXACTLY on the provided CSV
+        const data = [
+            {
+                id: 1,
+                bloque: "AGENDA 1: REUNIÓN BILATERAL",
+                hora: "10:30 a.m. – 10:35 a.m",
+                duracion: "5 min",
+                actividad: "Bienvenida y recepción de la delegación.",
+                responsable: "PhD. Noe Geovanni García Iraheta \n (Superintendente) \n \n NOTA: El SI, recibe en el lobby del Despacho, debe ser el primer contacto que recibe a la delegación de OPS.\n \n Lic. Gabriel Marroquin \n (Analista de Protocolo)\n \n NOTA: Recibe a la delegación de OPS en el estacionamiento y los traslada al Lobby, nivel 3.",
+                participantes: "Dr. Jarbas Barbosa \n Dr. Marcelo Korc \n Dra. Gilma Ramos\n PhD. Noe Geovanni García \n Lic. Robinson Hernández",
+                objetivo: "Dar la bienvenida oficial a la delegación de la OPS.",
+                ubicacion: "Estacionamiento a Lobby, Nivel 3, Edificio Central",
+                categoria: "agenda-1"
+            },
+            {
+                id: 2,
+                bloque: "",
+                hora: "10:35 a.m. – 10:40 a.m.",
+                duracion: "5 min",
+                actividad: "Traslado a reunión bilateral.",
+                responsable: "PhD. Noe Geovanni García Iraheta \n (Superintendente)",
+                participantes: "Delegación OPS \n Superintendente \n UCAI",
+                objetivo: "Trasladar a las autoridades a las oficinas correspondientes.",
+                ubicacion: "Del Lobby, nivel 3 al Despacho del Superintendente.",
+                categoria: "agenda-1"
+            },
+            {
+                id: 3,
+                bloque: "",
+                hora: "10:40 a.m. – 11:20 a.m",
+                duracion: "40 min",
+                actividad: "Reunión Bilateral Principal",
+                responsable: "PhD. Noe Geovanni García Iraheta \n (Superintendente) \n \n NOTA: SE TOMARÁ FOTOGRAFÍA OFICIAL AL FINALIZAR LA REUNIÓN, LUEGO DE LA ENTREGA DE PINES A LOS DELEGADOS.",
+                participantes: "Dr. Jarbas Barbosa \n Dr. Marcelo Korc \n Dra. Gilma Ramos\n PhD. Noe Geovanni García \n Mtra. María Teresa Zelaya\n Mtro. Gustavo Salgado\n Mtra. Jessica Durán \n Lic. Robinson Hernández",
+                objetivo: "Presentar el marco de competencias, visión estratégica y proyectos de fortalecimiento de la SRS, destacando el progreso en el Laboratorio Nacional de Referencia.",
+                ubicacion: "Despacho del Superintendente, Nivel 3.",
+                categoria: "agenda-1"
+            },
+            {
+                id: 4,
+                bloque: "",
+                hora: "11:20 a.m. – 11:25 a.m.",
+                duracion: "5 min",
+                actividad: "Traslado a recorrido institucional",
+                responsable: "PhD. Noe Geovanni García Iraheta \n (Superintendente)",
+                participantes: "PhD. Noe Geovanni García\n Dr. Jarbas Barbosa \n Dr. Marcelo Korc \n Dra. Gilma Ramos\n Mtra. María Teresa Zelaya\n Mtro. Gustavo Salgado\n Mtra. Jessica Durán \n Lic. Robinson Hernández",
+                objetivo: "Facilitar el traslado ordenado desde el Despacho hacia el área de laboratorios.",
+                ubicacion: "Del Despacho del Superintendente a laboratorios (Nivel 5)",
+                categoria: "agenda-1"
+            },
+            {
+                id: 5,
+                bloque: "AGENDA 2: RECORRIDO INSTITUCIONAL POR LABORATORIOS DE REFERENCIA SRS",
+                hora: "11:25 a.m. – 12:47 p.m.",
+                duracion: "1 hora, 22 min",
+                actividad: "Recorrido institucional de laboratorios. \n \n DETALLE DEL RECORRIDO:\n 11:25 a.m. – 11:42 a.m. (17 min) \n Laboratorio de Alimentos y Bebidas.\n (Mtra. Gabriela Sermeño / Lic. Jaime Orellana).\n \n 11:42 a.m. – 11:59 a.m. (17 min) \n Laboratorio de Control de Calidad de Medicamentos.\n (Licda. Mónica Lazo / Lic. Alejandro Rosales). \n \n 11:59 a.m. – 12:16 p.m. (17 min) \n Laboratorio de Registro Químico. \n (Licda. Marcela Tobar).\n \n 12:16 p.m. – 12:30 p.m. (14 min) \n Unidad de Metrología. \n (Ing. Mauricio Peñate / Ing. Oscar Torres).\n \n 12:30 p.m. – 12:47 p.m. (17 min) \n Centro de Ensayos Biológicos de El Salvador (CEBES).\n (Mtra. Silvia Jiménez).",
+                responsable: "Mtra. María Teresa Zelaya \n (Directora de Laboratorios)\n \n NOTA: Mtra. Zelaya lidera la explicación global y hace las transiciones entre áreas, apoyada por los jefes de cada unidad/laboratorio.",
+                participantes: "PhD. Noe Geovanni García\n Dr. Jarbas Barbosa \n Dr. Marcelo Korc \n Dra. Gilma Ramos\n Mtra. María Teresa Zelaya\n Mtro. Gustavo Salgado\n Mtra. Jessica Durán \n Lic. Robinson Hernández\n Jefaturas de laboratorios",
+                objetivo: "Realizar un recorrido guiado por las instalaciones de los laboratorios para evidenciar la capacidad instalada, tecnología, rigor técnico y el nivel de competencia de la SRS, destacando su contribución a la salud pública y calidad regulatoria.",
+                ubicacion: "Laboratorios del Nivel 5. \n \n NOTA DE PROTOCOLO: EL LIC. ALEJANDRO ROSALES APOYA EN ESTA GESTIÓN.",
+                categoria: "agenda-2"
+            },
+            {
+                id: 6,
+                bloque: "",
+                hora: "12:47 p.m. – 12:50 p.m.",
+                duracion: "3 min",
+                actividad: "Traslado al almuerzo.",
+                responsable: "PhD. Noe Geovanni García Iraheta \n (Superintendente)",
+                participantes: "PhD. Noe Geovanni García\n Dr. Jarbas Barbosa \n Dr. Marcelo Korc \n Dra. Gilma Ramos\n Mtra. María Teresa Zelaya\n Mtro. Gustavo Salgado\n Mtra. Jessica Durán\n Lic. Robinson Hernández",
+                objetivo: "Facilitar el traslado ordenado y oportuno de los participantes desde el área de laboratorios hacia la Sala de Sesiones del Despacho del Superintendente, garantizando la continuidad de la agenda protocolaria.",
+                ubicacion: "Del Nivel 5 hacia la Sala de Sesiones del Despacho (Nivel 3).",
+                categoria: "agenda-3"
+            },
+            {
+                id: 7,
+                bloque: "AGENDA 3: ALMUERZO EJECUTIVO.",
+                hora: "12:50 p.m. - 1:30 p.m.",
+                duracion: "40 min",
+                actividad: "Almuerzo ejecutivo y cierre de la reunión.",
+                responsable: "PhD. Noe Geovanni García Iraheta \n (Superintendente) \n \n NOTA PARA EL CIERRE: \n Superintendente traslada a la delegación de OPS al lobby del nivel 3 para despedirlos.\n \n Lic. Gabriel Marroquin traslada a la delegación de OPS del lobby al estacionamiento para despedirlos.",
+                participantes: "PhD. Noe Geovanni García\n Dr. Jarbas Barbosa \n Dr. Marcelo Korc \n Dra. Gilma Ramos\n Mtra. María Teresa Zelaya\n Mtro. Gustavo Salgado\n Mtra. Jessica Durán\n Lic. Robinson Hernández",
+                objetivo: "Fortalecer el diálogo institucional en un espacio de intercambio entre la delegación de la OPS y las autoridades de la SRS, propiciando la consolidación de acuerdos, el fortalecimiento de lazos de cooperación y el seguimiento a iniciativas conjuntas en materia de salud pública.",
+                ubicacion: "Sala de Sesiones del Despacho (Nivel 3).",
+                categoria: "agenda-3"
+            }
+        ];
+
+        // 2. State Management
+        let currentMode = 'cards';
+        let currentFilter = 'all';
+        let searchQuery = '';
+
+        // 3. Helper Functions
+        function getCategoryColor(cat) {
+            switch(cat) {
+                case 'agenda-1': return 'bg-blue-100 text-blue-700 border-blue-200';
+                case 'agenda-2': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
+                case 'agenda-3': return 'bg-amber-100 text-amber-700 border-amber-200';
+                default: return 'bg-brand-bg text-brand-dark border-brand-gray';
+            }
+        }
+
+        function getCategoryName(cat) {
+            if(cat === 'agenda-1') return 'Reunión Bilateral';
+            if(cat === 'agenda-2') return 'Recorrido Institucional';
+            if(cat === 'agenda-3') return 'Almuerzo Ejecutivo';
+            return 'General';
+        }
+
+        // 4. Component Builders
+        function buildCard(item) {
+            const blockHeader = item.bloque ? `
+                <div class="col-span-full mt-8 mb-4 reveal">
+                    <h3 class="text-sm font-bold text-brand-text/60 uppercase tracking-widest flex items-center gap-4">
+                        <span>${item.bloque}</span>
+                        <div class="h-px bg-brand-gray flex-1"></div>
+                    </h3>
+                </div>` : '';
+
+            const mainTitle = item.actividad.split('\n')[0];
+            const hasDetails = item.actividad.includes('\n');
+
+            return `
+                ${blockHeader}
+                <div class="agenda-card reveal bg-white rounded-3xl p-8 border border-brand-gray/60 shadow-card cursor-pointer group relative overflow-hidden" onclick="openModal(${item.id})">
+                    
+                    <div class="absolute top-0 left-0 w-1.5 h-full bg-brand-main opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
+                        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-bg text-brand-dark font-bold text-sm">
+                            <i class="ph ph-clock text-brand-main text-lg"></i>
+                            ${item.hora}
+                        </div>
+                        <div class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-brand-text/60">
+                            <i class="ph ph-hourglass-high"></i>
+                            ${item.duracion}
+                        </div>
+                    </div>
+
+                    <h4 class="text-xl font-bold text-brand-dark mb-4 leading-snug group-hover:text-brand-main transition-colors">
+                        ${mainTitle}
+                    </h4>
+                    
+                    <div class="flex items-start gap-2 text-sm text-brand-text mb-6">
+                        <i class="ph ph-map-pin text-brand-main mt-0.5 shrink-0"></i>
+                        <p class="line-clamp-2">${item.ubicacion}</p>
+                    </div>
+
+                    <div class="pt-6 border-t border-brand-gray/40 flex justify-between items-center">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg border ${getCategoryColor(item.categoria)}">
+                            ${getCategoryName(item.categoria)}
+                        </span>
+                        
+                        <div class="w-8 h-8 rounded-full bg-brand-bg group-hover:bg-brand-main text-brand-main group-hover:text-white flex items-center justify-center transition-colors">
+                            <i class="ph ph-arrow-right font-bold"></i>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildTimelineItem(item) {
+             const blockHeader = item.bloque ? `
+                <div class="relative pl-8 md:pl-40 py-6 reveal">
+                    <h3 class="text-sm font-bold text-brand-text/60 uppercase tracking-widest flex items-center gap-4">
+                        <span class="bg-brand-bg px-4 py-1.5 rounded-lg text-brand-dark">${item.bloque}</span>
+                    </h3>
+                </div>` : '';
+
+            const mainTitle = item.actividad.split('\n')[0];
+
+            return `
+                ${blockHeader}
+                <div class="relative pl-8 md:pl-40 py-6 group timeline-item reveal">
+                    <!-- Timeline Line -->
+                    <div class="absolute left-4 md:left-32 top-0 bottom-0 w-px bg-brand-gray group-last:bg-transparent"></div>
+                    
+                    <!-- Timeline Dot -->
+                    <div class="timeline-dot absolute left-4 md:left-32 top-10 w-3 h-3 bg-brand-text rounded-full transform -translate-x-[5px] ring-4 ring-brand-bg"></div>
+                    
+                    <div class="flex flex-col md:flex-row md:items-start gap-4 md:gap-0">
+                        <!-- Time -->
+                        <div class="md:absolute md:left-0 md:w-28 md:text-right pt-2">
+                            <span class="block text-brand-main font-bold">${item.hora.split('–')[0].split('-')[0].trim()}</span>
+                            <span class="text-xs text-brand-text/60 font-semibold">${item.duracion}</span>
+                        </div>
+                        
+                        <!-- Content Card -->
+                        <div class="w-full bg-white border border-brand-gray/50 rounded-2xl p-6 shadow-sm hover:shadow-card cursor-pointer transition-all agenda-card" onclick="openModal(${item.id})">
+                            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-3">
+                                <h4 class="text-lg font-bold text-brand-dark">${mainTitle}</h4>
+                                <span class="shrink-0 inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-md border ${getCategoryColor(item.categoria)}">
+                                    ${getCategoryName(item.categoria)}
+                                </span>
+                            </div>
+                            
+                            <p class="text-sm text-brand-text mb-4 flex items-start gap-2">
+                                <i class="ph ph-map-pin text-brand-main shrink-0 mt-0.5"></i>
+                                <span>${item.ubicacion.split('\n')[0]}</span>
+                            </p>
+
+                            <div class="text-sm font-medium text-brand-text/80 flex items-center gap-2">
+                                <i class="ph ph-user-circle text-brand-main"></i>
+                                <span class="truncate">${item.responsable.split('\n')[0]}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 5. Core Logic
+        function render() {
+            const container = document.getElementById('content-container');
+            const q = searchQuery.toLowerCase();
+            
+            // Filter
+            const filteredData = data.filter(item => {
+                const textMatch = item.actividad.toLowerCase().includes(q) || 
+                                  item.responsable.toLowerCase().includes(q) ||
+                                  item.participantes.toLowerCase().includes(q) ||
+                                  item.ubicacion.toLowerCase().includes(q);
+                
+                const catMatch = currentFilter === 'all' ? true : item.categoria === currentFilter;
+                
+                return textMatch && catMatch;
+            });
+
+            // Empty state
+            if(filteredData.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-20 reveal">
+                        <div class="inline-flex w-16 h-16 bg-brand-gray rounded-full items-center justify-center text-brand-text mb-4">
+                            <i class="ph ph-magnifying-glass text-2xl"></i>
+                        </div>
+                        <h4 class="text-xl font-bold text-brand-dark">No se encontraron resultados</h4>
+                        <p class="text-brand-text mt-2">Intenta con otros términos de búsqueda o elimina los filtros.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Render Views
+            if (currentMode === 'cards') {
+                const gridHtml = `<div class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">${filteredData.map(buildCard).join('')}</div>`;
+                container.innerHTML = gridHtml;
+            } else {
+                const timelineHtml = `<div class="max-w-4xl mx-auto py-8">${filteredData.map(buildTimelineItem).join('')}</div>`;
+                container.innerHTML = timelineHtml;
+            }
+
+            initReveal();
+        }
+
+        // 6. Intersection Observer for Reveal Animation
+        function initReveal() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                    }
+                });
+            }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+            document.querySelectorAll('.reveal').forEach(el => {
+                observer.observe(el);
+            });
+        }
+
+        // 7. Modals
+        function openModal(id) {
+            const item = data.find(d => d.id === id);
+            if(!item) return;
+
+            document.getElementById('modal-title').innerText = item.actividad.split('\n')[0];
+            document.getElementById('modal-time').innerText = item.hora;
+            document.getElementById('modal-duration').innerText = item.duracion;
+            document.getElementById('modal-location').innerText = item.ubicacion;
+            document.getElementById('modal-objective').innerText = item.objetivo;
+            document.getElementById('modal-participants').innerText = item.participantes;
+            
+            // Full text content with notes for Activity & Responsable
+            document.getElementById('modal-responsable').innerText = item.responsable;
+
+            // Optional: If activity has detailed notes (like item 5), show them in the objective or create a new section.
+            // Since we must not lose text, if 'actividad' has '\n', let's append it cleanly.
+            const fullActividad = item.actividad;
+            if(fullActividad.includes('\n')) {
+                // Prepend full activity details to the objective area to ensure it's displayed beautifully.
+                const extraDetails = fullActividad.substring(fullActividad.indexOf('\n')).trim();
+                const objEl = document.getElementById('modal-objective');
+                objEl.innerHTML = `<span class="block mb-4">${item.objetivo}</span><div class="bg-brand-bg border border-brand-gray p-4 rounded-xl text-sm font-medium"><strong class="text-brand-dark uppercase text-xs tracking-widest block mb-2">Detalles de Actividad:</strong>${extraDetails}</div>`;
+            }
+
+            // Tags
+            document.getElementById('modal-tags').innerHTML = `
+                <span class="px-3 py-1 bg-brand-bg text-brand-dark rounded-md text-xs font-bold border border-brand-gray/60">${item.bloque || 'ACTIVIDAD'}</span>
+                <span class="px-3 py-1 rounded-md text-xs font-bold border ${getCategoryColor(item.categoria)}">${getCategoryName(item.categoria)}</span>
+            `;
+
+            const modal = document.getElementById('modal');
+            const panel = document.getElementById('modal-panel');
+            
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            panel.classList.remove('scale-95');
+            panel.classList.add('scale-100');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('modal');
+            const panel = document.getElementById('modal-panel');
+            
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            panel.classList.remove('scale-100');
+            panel.classList.add('scale-95');
+            document.body.style.overflow = '';
+        }
+
+        // 8. Event Listeners
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            render();
+        });
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.filter-btn').forEach(b => {
+                    b.classList.remove('bg-brand-main', 'text-white');
+                    b.classList.add('text-brand-text', 'hover:bg-brand-bg');
+                });
+                const target = e.currentTarget;
+                target.classList.remove('text-brand-text', 'hover:bg-brand-bg');
+                target.classList.add('bg-brand-main', 'text-white');
+                
+                currentFilter = target.getAttribute('data-filter');
+                render();
+            });
+        });
+
+        document.querySelectorAll('.view-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.view-btn').forEach(b => {
+                    b.classList.remove('bg-brand-bg', 'text-brand-dark', 'active');
+                    b.classList.add('text-brand-text');
+                });
+                const target = e.currentTarget;
+                target.classList.remove('text-brand-text');
+                target.classList.add('bg-brand-bg', 'text-brand-dark', 'active');
+                
+                currentMode = target.getAttribute('data-view');
+                render();
+            });
+        });
+
+        // Close modal on escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        // 9. Real-time Clock & Progress
+        function updateClockAndProgress() {
+            const now = new Date();
+            // Clock
+            document.getElementById('live-clock').innerText = now.toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+            // Event Progress (Calculated between 10:30 and 13:30 of current day, fallback for demo purposes)
+            // Start: 10:30 AM
+            const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10, 30, 0);
+            // End: 1:30 PM (13:30)
+            const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 13, 30, 0);
+            
+            let percent = 0;
+            if (now < start) {
+                percent = 0;
+            } else if (now > end) {
+                percent = 100;
+            } else {
+                percent = ((now - start) / (end - start)) * 100;
+            }
+            
+            // Si quieres ver el progreso animado durante pruebas que no coincidan con la hora, 
+            // puedes forzar un porcentaje descomentando la siguiente línea:
+            // percent = 45; 
+
+            document.getElementById('progress-bar-fill').style.width = `${percent}%`;
+            document.getElementById('progress-text').innerText = `${Math.round(percent)}% Completado`;
+        }
+
+        setInterval(updateClockAndProgress, 60000);
+
+        // 10. Initialization
+        window.addEventListener('DOMContentLoaded', () => {
+            render();
+            updateClockAndProgress();
+        });
+
+    </script>
+</body>
+</html>
